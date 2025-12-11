@@ -101,7 +101,7 @@ def show_versions(file=sys.stdout):
         # (MODULE_NAME, f(mod) -> mod version)
         ("kerchunker", lambda mod: mod.__version__),
         ("luigi", lambda mod: mod.__version__),
-        ("dmidc", lambda mod: mod.__version__),
+        #("dmidc", lambda mod: mod.__version__),
         ("xarray", lambda mod: mod.__version__),
         ("pandas", lambda mod: mod.__version__),
         ("numpy", lambda mod: mod.__version__),

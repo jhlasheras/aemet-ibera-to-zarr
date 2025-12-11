@@ -1,9 +1,9 @@
 [project]
-name = "danra_to_zarr"
+name = "ibera_to_zarr"
 version = "0.5.0"
-description = "Process DANRA GRIB files to Zarr"
+description = "Process IBERA refs files to Zarr"
 authors = [
-    {name = "Leif Denby", email = "lcd@dmi.dk"},
+    {name = "Antonio Jiménez-Garrote", email = "proyecto1_de330@aemet.es"},
 ]
 dependencies = [
     "rechunker>=0.5.2",
@@ -12,8 +12,11 @@ dependencies = [
     "dask[distributed]>=2024.1.1",
     "metpy>=1.6.2",
     "markdown2>=2.4.13",
-    "dmidc[harmonie-grib]>=0.5.0",
     "cfunits>=3.3.7",
+    "isodate>=0.6.1",
+    "parse>=1.20.2",
+    "tabulate>=0.9.0",
+    "gribscan",
 ]
 requires-python = ">=3.9"
 readme = "README.md"
@@ -47,3 +50,6 @@ dev = [
 name = "dmi-nexus"
 url = "https://nexus.dmi.dk/repository/pypi-snapshots/simple"
 verify_ssl = false
+
+[tool.uv.sources]
+gribscan = { git = "https://github.com/simonkamuk/gribscan", rev = "524f829405c576f2266276dc0a2ca669fcad8926" }

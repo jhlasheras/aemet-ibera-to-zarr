@@ -4,9 +4,9 @@
 
 import datetime
 
-import dmidc
-import dmidc.harmonie
-import dmidc.harmonie.grib.danra as danra_grib
+#import dmidc
+#import dmidc.harmonie
+#import dmidc.harmonie.grib.danra as danra_grib
 import pandas as pd
 from loguru import logger
 
@@ -42,7 +42,7 @@ def sort_cols_by_nonnull_entries(df):
 
 
 def main(fp_overview_file):
-    logger.info(f"dmidc version: {dmidc.__version__}")
+    #logger.info(f"dmidc version: {dmidc.__version__}")
 
     (
         PARAMS_SHORT_NAME,

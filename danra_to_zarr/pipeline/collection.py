@@ -23,50 +23,49 @@ from .base import (
 from .utils import convert_markdown_to_html
 
 DANRA_CRS_WKT = """
-PROJCRS["DMI HARMONIE DANRA lambert projection",
-    BASEGEOGCRS["DMI HARMONIE DANRA lambert CRS",
-        DATUM["DMI HARMONIE DANRA lambert datum",
-            ELLIPSOID["Sphere", 6367470, 0,
-                LENGTHUNIT["metre", 1, ID["EPSG", 9001]]
+PROJCRS["AEMET HARMONIE IBERA lambert projection",
+    BASEGEOGCRS["AEMET HARMONIE IBERA lambert CRS",
+        DATUM["AEMET HARMONIE IBERA lambert datum",
+            ELLIPSOID["Sphere", 6371229, 0,
+                LENGTHUNIT["metre", 1]
             ]
         ],
         PRIMEM["Greenwich", 0,
-            ANGLEUNIT["degree", 0.0174532925199433, ID["EPSG", 8901]]
-        ],
-        ID["EPSG",4035]
+            ANGLEUNIT["degree", 0.0174532925199433]
+        ]
     ],
     CONVERSION["Lambert Conic Conformal (2SP)",
-        METHOD["Lambert Conic Conformal (2SP)", ID["EPSG", 9802]],
-        PARAMETER["Latitude of false origin", 56.7,
-            ANGLEUNIT["degree", 0.0174532925199433, ID["EPSG", 8821]]
+        METHOD["Lambert Conic Conformal (2SP)"],
+        PARAMETER["Latitude of natural origin", 37,
+            ANGLEUNIT["degree", 0.0174532925199433]
         ],
-        PARAMETER["Longitude of false origin", 25,
-            ANGLEUNIT["degree", 0.0174532925199433, ID["EPSG", 8822]]
+        PARAMETER["Longitude of natural origin", -8,
+            ANGLEUNIT["degree", 0.0174532925199433]
         ],
-        PARAMETER["Latitude of 1st standard parallel", 56.7,
-            ANGLEUNIT["degree", 0.0174532925199433, ID["EPSG", 8823]]
+        PARAMETER["Latitude of 1st standard parallel", 37,
+            ANGLEUNIT["degree", 0.0174532925199433]
         ],
-        PARAMETER["Latitude of 2nd standard parallel", 56.7,
-            ANGLEUNIT["degree", 0.0174532925199433, ID["EPSG", 8824]]
+        PARAMETER["Latitude of 2nd standard parallel", 37,
+            ANGLEUNIT["degree", 0.0174532925199433]
         ],
         PARAMETER["Easting at false origin", 0,
-            LENGTHUNIT["metre", 1, ID["EPSG", 8826]]
+            LENGTHUNIT["metre", 1]
         ],
         PARAMETER["Northing at false origin", 0,
-            LENGTHUNIT["metre", 1, ID["EPSG", 8827]]
+            LENGTHUNIT["metre", 1]
         ]
     ],
     CS[Cartesian, 2],
     AXIS["(E)", east, ORDER[1],
-        LENGTHUNIT["metre", 1, ID["EPSG", 9001]]
+        LENGTHUNIT["metre", 1]
     ],
     AXIS["(N)", north, ORDER[2],
-        LENGTHUNIT["metre", 1, ID["EPSG", 9001]]
+        LENGTHUNIT["metre", 1]
     ],
     USAGE[
-        AREA["Denmark and surrounding regions"],
-        BBOX[47, -3, 65, 25],
-        SCOPE["Danra reanalysis projection"]
+        AREA["Spain and surrounding regions"],
+        BBOX[25.5, -22, 47.5, 9],
+        SCOPE["Ibera reanalysis projection"]
     ]
 ]
 """
@@ -74,19 +73,18 @@ PROJCRS["DMI HARMONIE DANRA lambert projection",
 
 DANRA_CRS_ATTRS = {
     "crs_wkt": "".join(DANRA_CRS_WKT.splitlines()),
-    "semi_major_axis": 6367470.0,
-    "semi_minor_axis": 6367470.0,
-    "inverse_flattening": 0.0,
+    "semi_major_axis": 6371229.0,
+    "semi_minor_axis": 6371229.0,
     "reference_ellipsoid_name": "Sphere",
     "longitude_of_prime_meridian": 0.0,
     "prime_meridian_name": "Greenwich",
-    "geographic_crs_name": "DMI HARMONIE DANRA lambert CRS",
-    "horizontal_datum_name": "DMI HARMONIE DANRA lambert datum",
-    "projected_crs_name": "DMI HARMONIE DANRA lambert projection",
+    "geographic_crs_name": "AEMET HARMONIE IBERA lambert CRS",
+    "horizontal_datum_name": "AEMET HARMONIE IBERA lambert datum",
+    "projected_crs_name": "AEMET HARMONIE IBERA lambert projection",
     "grid_mapping_name": "lambert_conformal_conic",
-    "standard_parallel": [0.0567, 0.0567],
-    "latitude_of_projection_origin": 0.0567,
-    "longitude_of_central_meridian": 0.025,
+    "standard_parallel": [37, 37],
+    "latitude_of_projection_origin": 37,
+    "longitude_of_central_meridian": -8,
     "false_easting": 0.0,
     "false_northing": 0.0,
 }
@@ -111,7 +109,7 @@ def _add_projection_info_to_all_variables(ds):
     -------
     Nothing
     """
-    PROJECTION_IDENTIFIER = "danra_projection"
+    PROJECTION_IDENTIFIER = "ibera_projection"
     ds[PROJECTION_IDENTIFIER] = xr.DataArray()
     ds[PROJECTION_IDENTIFIER].attrs.update(DANRA_CRS_ATTRS)
 
@@ -147,19 +145,31 @@ def _add_standard_names_and_check_units(ds, level_type, level_name_mapping):
         else:
             ds[var_name].attrs["standard_name"] = standard_name
             units = ds[var_name].units
+            step_type = ds[var_name].stepType
 
             # the land-sea mask units are "(0 - 1)" by default, this isn't a valid unit...
-            if units == "(0 - 1)":
+            # similar with cloud cover: 0-1 != 1
+            if ((units == "(0 - 1)") or (units == "0-1")):
                 units = "1"
+                ds[var_name].attrs["units"] = units
+
+            if units == "Degree true":
+                units = "degree"
                 ds[var_name].attrs["units"] = units
 
             if (
                 standard_name == "brightness_temperature_at_cloud_top"
                 and orig_var_name == "psct"
-                and units == "-"
+                and units == "J m**-2"
             ):
                 # the units are actually Kelvin I think, judging from the values
                 units = "K"
+                ds[var_name].attrs["units"] = units
+                ds[var_name].attrs["name"] = "brightness temperature"
+
+            if (units == "kg m**-2 s**-1" and step_type == "accum"):
+                # the units are actually kg m-2 I think, judging from the values
+                units = "kg m-2"
                 ds[var_name].attrs["units"] = units
 
             if not _units_equal(units, expected_units):
@@ -311,7 +321,7 @@ class DanraZarrCollection(luigi.Task):
         ] = "CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/"
         ds_part.attrs[
             "contact"
-        ] = "Leif Denby <lcd@dmi.dk>, Danish Meteorological Institute"
+        ] = "María Díez-Muyo <mdiazm@aemet.es>, Spanish State Meteorological Agency (AEMET)"
 
         ds_part.attrs["Conventions"] = "CF-1.8"
         _add_projection_info_to_all_variables(ds=ds_part)
@@ -319,12 +329,13 @@ class DanraZarrCollection(luigi.Task):
         _set_dim_order_for_cf_compliance(ds=ds_part)
 
         # apply renaming defined in config
-        vars_to_rename = {
-            var_name: new_name
-            for (var_name, new_name) in config.VARIABLE_RENAMING.items()
-            if var_name in ds_part.data_vars
-        }
-        ds_part = ds_part.rename(vars_to_rename)
+        if self.part_id in config.VARIABLE_RENAMING:
+            vars_to_rename = {
+                var_name: new_name
+                for (var_name, new_name) in config.VARIABLE_RENAMING[self.part_id].items()
+                if var_name in ds_part.data_vars
+            }
+            ds_part = ds_part.rename(vars_to_rename)
 
         part_output = self.output()
         part_output.path.parent.mkdir(exist_ok=True, parents=True)
@@ -389,7 +400,7 @@ class DanraCompleteZarrCollection(luigi.Task):
         collection_details = config.DATA_COLLECTION
         collection_description = collection_details["description"]
 
-        text_markdown = "# DANRA reanalysis Zarr data collection\n\n"
+        text_markdown = "# IBERA reanalysis Zarr data collection\n\n"
         text_markdown += f"**{config.VERSION}, created {datetime.datetime.now().replace(microsecond=0).isoformat()}**\n\n"
         text_markdown += f"time-span: {collection_details['timespan'].start} to {collection_details['timespan'].stop}\n\n"
         text_markdown += f"> {collection_description}\n\n"
@@ -438,7 +449,7 @@ class DanraCompleteZarrCollection(luigi.Task):
                 text_markdown += "\n\n"
             else:
                 var_names = list(ds_part.data_vars)
-                var_names.remove("danra_projection")
+                var_names.remove("ibera_projection")
 
                 def get_sortval(da):
                     for attr in ["level", "altitude", "pressure"]:

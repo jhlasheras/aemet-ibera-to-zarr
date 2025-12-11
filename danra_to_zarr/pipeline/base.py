@@ -2,8 +2,9 @@ import hashlib
 import shutil
 import tempfile
 from pathlib import Path
+from functools import reduce
 
-import dmidc.utils
+#import dmidc.utils
 import isodate
 import luigi
 import pandas as pd
@@ -11,6 +12,8 @@ import xarray as xr
 from loguru import logger
 
 from ..main import create_zarr_dataset
+from ..iberautils import merge_cycles_ibera
+from ..timeutils import create_date_slice
 from .config import DELETE_INTERMEDIATE_ZARR_FILES, FP_TEMP_ROOT, FP_TEMP_ROOT_DEFAULT
 from .utils import time_to_str
 
@@ -42,6 +45,7 @@ class DanraZarrSubset(luigi.Task):
     t_end = luigi.DateMinuteParameter()
     aggregate_name = luigi.Parameter()
     variables = luigi.DictParameter()
+    #levels = luigi.DictParameter()
     level_type = luigi.Parameter()
     rechunk_to = luigi.DictParameter()
     level_name_mapping = luigi.OptionalDictParameter(default=None)
@@ -71,16 +75,14 @@ class DanraZarrSubset(luigi.Task):
                 analysis_time=self.analysis_time,
                 rechunk_to=rechunk_to,
                 variables=self.variables,
+                #levels=self.levels,
                 level_type=self.level_type,
                 level_name_mapping=self.level_name_mapping,
             )
 
     @property
     def analysis_time(self):
-        analysis_time = dmidc.utils.normalise_time_argument(
-            slice(self.t_start.isoformat(), self.t_end.isoformat())
-        )
-
+        analysis_time = slice(self.t_start, self.t_end)
         if analysis_time.step is not None:
             raise NotImplementedError("analysis_time.step must be None")
 
@@ -101,7 +103,7 @@ class DanraZarrSubset(luigi.Task):
             ).hexdigest()
 
         name_parts = [
-            "danra",
+            "ibera",
             self.level_type,
             variables_identifier,
             f"{time_to_str(analysis_time.start)}-{time_to_str(analysis_time.stop)}",
@@ -142,7 +144,7 @@ class DanraZarrSubsetAggregated(DanraZarrSubset):
 
         ts = pd.date_range(self.t_start, self.t_end, freq=t_interval, inclusive="both")
         logger.info(
-            f"Aggregating {len(ts) - 1} intervals, from {self.t_start} to {self.t_start} ({t_interval} interval): {ts}"
+            f"Aggregating {len(ts) - 1} intervals, from {self.t_start} to {self.t_end} ({t_interval} interval): {ts}"
         )
 
         tasks = []
@@ -151,6 +153,7 @@ class DanraZarrSubsetAggregated(DanraZarrSubset):
                 t_start=t_start,
                 t_end=t_end,
                 aggregate_name=t_str_interval,
+                #aggregate_name=self.aggregate_name,
                 variables=self.variables,
                 level_type=self.level_type,
                 rechunk_to=self.rechunk_to,
@@ -174,7 +177,7 @@ class DanraZarrSubsetAggregated(DanraZarrSubset):
                 raise Exception(f"There was an exception opening {inp.path}: {ex}")
             datasets.append(ds)
 
-        ds = xr.concat(datasets, dim="time")
+        ds = reduce(merge_cycles_ibera, datasets)
 
         rechunk_to = dict(self.rechunk_to)
         # remove chunking along dimensions not in the dataset

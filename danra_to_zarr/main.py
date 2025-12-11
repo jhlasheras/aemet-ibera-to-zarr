@@ -9,13 +9,14 @@ except ImportError:
 
 import warnings
 
-import dmidc.harmonie
-import dmidc.utils
 import fsspec
 import rechunker
 import xarray as xr
 from loguru import logger
 from zarr.convenience import consolidate_metadata
+
+from .timeutils import create_date_slice
+from .iberautils import ibera_load, _looking_for_soil_gribs
 
 
 def _is_listlike(v):
@@ -111,37 +112,7 @@ def create_zarr_dataset(
             raise NotImplementedError(variables, levels)
 
     datasets = []
-
-    def _flatten_time_dims(ds_, temp_dim_name="_time_"):
-        """
-        since we're only using analysis time, we can drop the `time` dimension,
-        but we need to take all the analysis times where the time dimension is
-        the same
-        """
-        ds_ = ds_.stack({temp_dim_name: ["time", "analysis_time"]})
-        ds_ = ds_.where(ds_.time == ds_.analysis_time, drop=True)
-        da_times = ds_.analysis_time
-        ds_ = (
-            ds_.reset_index(temp_dim_name)
-            .drop(["time", "analysis_time"])
-            .rename({temp_dim_name: "time"})
-        )
-        ds_["time"] = da_times.values
-        return ds_
-
-    if analysis_time.start != analysis_time.stop:
-        # when providing dmidc with a slice for the `analysis_time` argument it
-        # will return data for the entire time range (i.e from
-        # `analysis_time.start` to and including `analysis_time.stop`)
-        # However, for the concatenation to work without duplicating time-values
-        # further down the pipeline we don't want `analysis_time.stop` to be
-        # included. By subtracking a single second from the end time in the slice
-        # this is avoided
-        analysis_time_extraction = slice(
-            analysis_time.start, analysis_time.stop - datetime.timedelta(seconds=1)
-        )
-    else:
-        analysis_time_extraction = analysis_time
+    analysis_time_extraction = analysis_time
 
     for level, var_names in _get_levels_and_variables():
         logger.info(f"loading {var_names} on {level_type} level {level}")
@@ -157,18 +128,13 @@ def create_zarr_dataset(
                 level = level[0]
         else:
             data_kind = "ANALYSIS"
-            time_range_indicator = "instantaneous"
 
         try:
-            ds = dmidc.harmonie.load(
-                analysis_time=analysis_time_extraction,
-                suite_name="DANRA",
-                data_kind=data_kind,
-                temp_filepath=fp_temp,
+            ds = ibera_load(
+                analysis_time=analysis_time,
                 short_name=var_names,
                 level_type=level_type,
-                level=level,
-                time_range_type=time_range_indicator,
+                level=level
             )
         except Exception as ex:
             logger.error(ex)
@@ -187,22 +153,21 @@ def create_zarr_dataset(
                 raise NotADirectoryError(ds.coords)
             # doing selection here ensures we get the same order as the levels
             # were provided in with `level`
-            ds = ds.sel(level=level)
+            if isinstance(level, list):
+                ds = ds.sel(level=level)
         else:
             if _is_listlike(level) and len(level) != 1:
                 # for now I've only implemented turning a single level into a
                 # variable
                 raise NotImplementedError(level_name_mapping)
-
+            if "level" in ds.coords:
+                ds = ds.drop_vars("level")
             for var_name in var_names:
                 da_var = ds[var_name]
                 ds = ds.drop(var_name)
                 da_var.attrs["level"] = level
                 new_var_name = level_name_mapping.format(var_name=var_name, level=level)
                 ds[new_var_name] = da_var
-
-        if all(d in ds.dims for d in ["time", "analysis_time"]):
-            ds = _flatten_time_dims(ds)
 
         datasets.append(ds)
 
@@ -213,18 +178,18 @@ def create_zarr_dataset(
     else:
         ds = xr.merge(datasets)
 
-    # TODO: at some point `dmidc.harmonie.load` won't return this anymore
-    if "forecast_duration" in ds:
-        ds = ds.drop("forecast_duration")
-
     if level_name_mapping is None:
         # TODO: this should really be done in dmidc.harmonie.load
         if level_type == "isobaricInhPa":
             ds.coords["level"].attrs["units"] = "hPa"
             ds = ds.rename(dict(level="pressure"))
         elif level_type in ["heightAboveGround", "heightAboveSea"]:
-            ds.coords["level"].attrs["units"] = "m"
-            ds = ds.rename(dict(level="altitude"))
+            if _looking_for_soil_gribs(ds.coords["level"].values.tolist()):
+                ds.coords["level"].attrs["units"] = "None"
+                ds = ds.rename(dict(level="soillev"))
+            else:
+                ds.coords["level"].attrs["units"] = "m"
+                ds = ds.rename(dict(level="altitude"))
         elif level_type in ["entireAtmosphere", "nominalTop", "surface"]:
             pass
         elif data_kind == "CONSTANTS" and level_type is None:
@@ -298,12 +263,12 @@ def rechunk_and_write(ds, fp_temp, fp_out, rechunk_to, max_mem):
 
 if __name__ == "__main__":
     level_type = "isobaricInhPa"
-    fp_root = Path("/dmidata/projects/cloudphysics/danra")
+    fp_root = Path("/lustre/utmp/pn70/ibera/temp")
     fp_tempfiles = fp_root / "tempfiles"
     kwargs = dict(variables=["t", "u", "v", "r"], levels=[1000, 900])
     rechunk_to = dict(time=4, x=512, y=512)
-    analysis_time = dmidc.utils.normalise_time_argument(
-        slice("2021-08-01T00:00", "2021-09-01T00:00")
+    analysis_time = create_date_slice(
+        slice("2011-01-02T00:00", "2011-01-03T00:00")
     )
 
     def _time_to_str(t):
@@ -313,7 +278,7 @@ if __name__ == "__main__":
         raise NotImplementedError("analysis_time.step must be None")
 
     name_parts = [
-        "danra",
+        "ibera",
         level_type,
         f"{_time_to_str(analysis_time.start)}-{_time_to_str(analysis_time.stop)}",
     ]
@@ -322,14 +287,12 @@ if __name__ == "__main__":
 
     fp_out = fp_root / "data" / fn
 
-    import ipdb
+    create_zarr_dataset(
+        fp_temp=fp_tempfiles,
+        fp_out=fp_out,
+        analysis_time=analysis_time,
+        rechunk_to=rechunk_to,
+        level_type=level_type,
+        **kwargs,
+    )
 
-    with ipdb.launch_ipdb_on_exception():
-        create_zarr_dataset(
-            fp_temp=fp_tempfiles,
-            fp_out=fp_out,
-            analysis_time=analysis_time,
-            rechunk_to=rechunk_to,
-            level_type=level_type,
-            **kwargs,
-        )
