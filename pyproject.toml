@@ -1,5 +1,5 @@
 [project]
-name = "ibera_to_zarr"
+name = "danra_to_zarr"
 version = "0.5.0"
 description = "Process IBERA refs files to Zarr"
 authors = [
@@ -12,6 +12,7 @@ dependencies = [
     "dask[distributed]>=2024.1.1",
     "metpy>=1.6.2",
     "markdown2>=2.4.13",
+    "numcodecs<0.16",
     "cfunits>=3.3.7",
     "isodate>=0.6.1",
     "parse>=1.20.2",

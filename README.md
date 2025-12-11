@@ -18,16 +18,14 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 Posteriormente, crear un entorno con la versión de Python que se quiera. En nuestro caso, la 3.12:
 
 ```bash
-uv venv -p 3.12
+uv venv -p 3.11
 ```
 
-Finalmente, instalamos las dependencias en nuestro entorno virtual:
+Finalmente, cargamos el entorno con `source .venv/bin/activate` e instalamos las dependencias en nuestro entorno virtual:
 
 ```bash
 uv sync
 ```
-
-Con esto ya podemos cargar el entorno con `source .venv/bin/activate` o ejecutar a través de bash con `uv run python -m ibera_to_zarr.<module> <args>`.
 
 # What's new vs dmi-danra-to-zarr
 
@@ -56,4 +54,4 @@ python -m luigi --module danra_to_zarr.pipeline DanraCompleteZarrCollection --lo
 ```
 
 # TO DO
-La función `create_zarr_dataset` del [main.py]() sólo puede usarse ahora mismo a través del pipeline, que sí gestiona bien el formato de fechas que se introduce a través del config. Tengo (Antonio) que hacer pruebas para extender el uso como un módulo igual que en el repo original, aunque no es indispensable.
+La función `create_zarr_dataset` del [main.py](https://gitlab.aemet.es/iberaproject_amod/aemet-ibera-to-zarr/-/blob/develop/danra_to_zarr/main.py?ref_type=heads) sólo puede usarse ahora mismo a través del pipeline, que sí gestiona bien el formato de fechas que se introduce a través del config. Tengo (Antonio) que hacer pruebas para extender el uso como un módulo igual que en el repo original, aunque no es indispensable.
