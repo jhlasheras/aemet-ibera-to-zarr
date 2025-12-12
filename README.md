@@ -18,7 +18,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 Posteriormente, crear un entorno con la versión de Python que se quiera. En nuestro caso, la 3.11:
 
 ```bash
-uv venv -p 3.12
+uv venv -p 3.11
 ```
 
 Finalmente, instalamos las dependencias en nuestro entorno virtual:
