@@ -4,7 +4,6 @@ import tempfile
 from pathlib import Path
 from functools import reduce
 
-#import dmidc.utils
 import isodate
 import luigi
 import pandas as pd
@@ -13,7 +12,6 @@ from loguru import logger
 
 from ..main import create_zarr_dataset
 from ..iberautils import merge_cycles_ibera
-from ..timeutils import create_date_slice
 from .config import DELETE_INTERMEDIATE_ZARR_FILES, FP_TEMP_ROOT, FP_TEMP_ROOT_DEFAULT
 from .utils import time_to_str
 

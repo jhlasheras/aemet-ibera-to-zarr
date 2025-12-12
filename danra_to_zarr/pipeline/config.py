@@ -18,8 +18,8 @@ FP_TEMP_ROOT_DEFAULT = Path(os.environ.get("TEMP")) / "ibera/tempfiles"
 
 VERSION = f"v{__version__.split('+')[0]}"
 
-t_start = "2011-08-01T00:00Z"
-t_end = "2011-08-11T00:00Z"
+t_start = "2011-08-01T00:00"
+t_end = "2011-08-11T00:00"
 
 # 10 days with 24 samples/day => 240 samples, which matches chunksize 240 in time
 # once we have a full chunk in time we store this on dmidata (since this will

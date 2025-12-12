@@ -269,8 +269,8 @@ class DanraZarrCollection(luigi.Task):
                     level_type
                 ].get("level_name_mapping")
                 task = DanraZarrSubsetAggregated(
-                    t_start=isodate.parse_date(timespan.start),
-                    t_end=isodate.parse_date(timespan.stop),
+                    t_start=isodate.parse_datetime(timespan.start),
+                    t_end=isodate.parse_datetime(timespan.stop),
                     aggregate_name="complete",
                     t_intervals=config.INTERMEDIATE_TIME_PARTITIONING,
                     variables=level_type_variables["variables"],

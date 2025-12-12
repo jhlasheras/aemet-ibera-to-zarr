@@ -106,9 +106,10 @@ def ibera_load_cycle(
     # The nominalTop level type only contains variables with stepType='accum',
     # so they do not appear in the analyses. This causes the cycle
     # concatenation to fail. I fill the analysis timestep with NaN.
-    if analysis_time.start not in ds.time.values:
+    date_start_as_dt64 = np.datetime64(analysis_time.start, "ns")
+    if date_start_as_dt64 not in ds.time.values:
         ds = ds.reindex(
-            time=sorted(set(ds.time.values) | {analysis_time.start})
+            time=sorted(set(ds.time.values) | {date_start_as_dt64})
         )
     if "level" in ds.dims:
         subset = ds.sel(
