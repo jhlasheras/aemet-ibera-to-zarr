@@ -21,13 +21,11 @@ Posteriormente, crear un entorno con la versión de Python que se quiera. En nue
 uv venv -p 3.11
 ```
 
-Finalmente, instalamos las dependencias en nuestro entorno virtual:
+Finalmente, cargamos el entorno con `source .venv/bin/activate` e instalamos las dependencias en nuestro entorno virtual:
 
 ```bash
 uv sync
 ```
-
-Con esto ya podemos cargar el entorno con `source .venv/bin/activate` o ejecutar a través de bash con `uv run python -m ibera_to_zarr.<module> <args>`.
 
 # What's new vs dmi-danra-to-zarr
 
@@ -54,4 +52,3 @@ python -m luigi --module danra_to_zarr.pipeline DanraZarrCollection --part-id <p
 ```bash
 python -m luigi --module danra_to_zarr.pipeline DanraCompleteZarrCollection --local-scheduler
 ```
-
