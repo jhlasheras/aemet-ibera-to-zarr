@@ -9,6 +9,7 @@ from .timeutils import split_date_slice_3h
 PATH_REFS_ROOT = os.environ.get("TEMP") + "/nwp-forecast-zarr-creator/refs/"
 PATH_REFS_FORMAT = PATH_REFS_ROOT + "{grib_ed}/{date_iso_str}Z.jsons/{level_type}.json"
 SOIL_LEVELS = [810, 811, 830, 831, 840, 841]
+X_COORDINATE_START = -1605001.954151
 
 
 def _time_to_str_2(t):
@@ -49,6 +50,63 @@ def ensure_standard_lons(ds: xr.Dataset, lon_coord: str = "lon"):
     return ds
 
 
+def get_vars_from_steptype(ds: xr.Dataset, steptype: str | list):
+    if isinstance(steptype, str):
+        return [v for v in ds.data_vars if ds[v].attrs.get("stepType") == steptype]
+    elif isinstance(steptype, list):
+        return [v for v in ds.data_vars if ds[v].attrs.get("stepType") in steptype]
+    else:
+        raise TypeError(f"Wrong dtype for steptype argument: {type(steptype)}")
+
+
+def replace_all_coords(ds_orig, ds_dest):
+    ds_dest = ds_dest.assign_coords(
+        x=ds_orig.x,
+        y=ds_orig.y,
+        lat=ds_orig.lat,
+        lon=ds_orig.lon,
+    )
+    return ds_dest
+
+
+def fix_coordinates(ds1, ds2):
+    # hack implementado porque he encontrado un ciclo (1989100912) que se
+    # carga como dataset con unas coordenadas ligeramente distintas y sólo
+    # para un tipo de nivel (heightAboveGround)
+    checks = np.isclose(
+        [ds1.x.values[0], ds2.x.values[0]],
+        [X_COORDINATE_START]*2,
+        atol=1e-5,
+        rtol=0
+    ).tolist()
+    # segundo hack para los datos de suelo
+    if "soillev" in ds1.coords:
+        is_soil_level = True
+    else:
+        try:
+            is_soil_level = _looking_for_soil_gribs(ds1.level.values.tolist())
+        except AttributeError:
+            is_soil_level = False
+
+    if checks == [True, False]:
+        ds2 = replace_all_coords(ds_orig=ds1, ds_dest=ds2)
+    elif checks == [False, True]:
+        ds1 = replace_all_coords(ds_orig=ds2, ds_dest=ds1)
+    elif checks == [True, True] or is_soil_level:
+        return ds1, ds2
+    else:
+        print(ds1)
+        print(ds1.x)
+        print(ds1.time)
+        print(ds2)
+        print(ds2.x)
+        print(ds2.time)
+        raise ValueError(
+            "Ningún dataset tiene las coordenadas esperadas."
+        )
+    return ds1, ds2
+
+
 def merge_cycles_ibera(ds_left, ds_right):
     """
     This function is necessary to deal with non-instantaneous variables. Since
@@ -62,19 +120,31 @@ def merge_cycles_ibera(ds_left, ds_right):
     ds_instant, ds_accum = None, None
     times_left = ds_left["time"]
     times_right = ds_right["time"]
-    instant_vars = [v for v in ds_left.data_vars if ds_left[v].attrs.get("stepType") == "instant"]
-    accum_vars = [v for v in ds_left.data_vars if ds_left[v].attrs.get("stepType") in ("accum", "max", "min")]
+    instant_vars = get_vars_from_steptype(ds_left, "instant")
+    accum_vars = get_vars_from_steptype(ds_left, ["accum", "max", "min"])
 
     if instant_vars:
         ds_left_instant = ds_left[instant_vars].sel(time=times_left[:-1])
         ds_right_instant = ds_right[instant_vars]
-        ds_instant = xr.concat([ds_left_instant, ds_right_instant], dim="time")
+        try:
+            ds_left_instant_fix, ds_right_instant_fix = fix_coordinates(
+                ds_left_instant, ds_right_instant
+            )
+            ds_instant = xr.concat([ds_left_instant_fix, ds_right_instant_fix], dim="time", join='exact')
+        except Exception as e:
+            raise e
 
     if accum_vars:
         # TODO: compute 1h accumulated values?
         ds_left_accum = ds_left[accum_vars]
         ds_right_accum = ds_right[accum_vars].sel(time=times_right[1:])
-        ds_accum = xr.concat([ds_left_accum, ds_right_accum], dim="time")
+        try:
+            ds_left_accum_fix, ds_right_accum_fix = fix_coordinates(
+                ds_left_accum, ds_right_accum
+            )
+            ds_accum = xr.concat([ds_left_accum_fix, ds_right_accum_fix], dim="time", join='exact')
+        except Exception as e:
+            raise e
 
     if ds_instant is not None and ds_accum is not None:
         ds_comb = xr.merge([ds_instant, ds_accum], compat="equals")
@@ -85,10 +155,20 @@ def merge_cycles_ibera(ds_left, ds_right):
     return ds_comb
 
 
+def deaccumulate_in_time(ds: xr.Dataset, var_name: str, time_dim: str="time") -> xr.Dataset:
+    """
+    Deaccumulated the values of one accum variable on time axis. Keep the same shape and replaces the variable in the original dataset
+    """
+    da = ds[var_name]
+    deacc = (da - da.shift({time_dim: 1})).fillna(da.isel({time_dim: 0}))
+    ds[var_name] = deacc
+    return ds
+
+
 def ibera_load_cycle(
     analysis_time: slice, short_name: str | list, level_type: str, level: int | list
 ):
-    if level_type == "heightAboveGround" and _looking_for_soil_gribs(level):
+    if level_type == "heightAboveGround" and _looking_for_soil_gribs(level) or level_type == "meanSea":
         grib_ed = "grib"
         # To avoid: KeyError: "no index found for coordinate 'level'"
         if isinstance(level, int):
@@ -106,9 +186,10 @@ def ibera_load_cycle(
     # The nominalTop level type only contains variables with stepType='accum',
     # so they do not appear in the analyses. This causes the cycle
     # concatenation to fail. I fill the analysis timestep with NaN.
-    if analysis_time.start not in ds.time.values:
+    date_start_as_dt64 = np.datetime64(analysis_time.start, "ns")
+    if date_start_as_dt64 not in ds.time.values:
         ds = ds.reindex(
-            time=sorted(set(ds.time.values) | {analysis_time.start})
+            time=sorted(set(ds.time.values) | {date_start_as_dt64})
         )
     if "level" in ds.dims:
         subset = ds.sel(
@@ -117,6 +198,11 @@ def ibera_load_cycle(
         )[short_name]
     else:
         subset = ds.sel(time=analysis_time)[short_name]
+    # compute deaccumulated values if exists
+    accum_vars = get_vars_from_steptype(subset, "accum")
+    if accum_vars:
+        for var_name in accum_vars:
+            subset = deaccumulate_in_time(subset, var_name)
     return subset
 
 

@@ -15,7 +15,7 @@ Además, es necesario crear un entorno en el que instalar las dependencias. Leif
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-Posteriormente, crear un entorno con la versión de Python que se quiera. En nuestro caso, la 3.12:
+Posteriormente, crear un entorno con la versión de Python que se quiera. En nuestro caso, la 3.11:
 
 ```bash
 uv venv -p 3.11
@@ -52,6 +52,3 @@ python -m luigi --module danra_to_zarr.pipeline DanraZarrCollection --part-id <p
 ```bash
 python -m luigi --module danra_to_zarr.pipeline DanraCompleteZarrCollection --local-scheduler
 ```
-
-# TO DO
-La función `create_zarr_dataset` del [main.py](https://gitlab.aemet.es/iberaproject_amod/aemet-ibera-to-zarr/-/blob/develop/danra_to_zarr/main.py?ref_type=heads) sólo puede usarse ahora mismo a través del pipeline, que sí gestiona bien el formato de fechas que se introduce a través del config. Tengo (Antonio) que hacer pruebas para extender el uso como un módulo igual que en el repo original, aunque no es indispensable.

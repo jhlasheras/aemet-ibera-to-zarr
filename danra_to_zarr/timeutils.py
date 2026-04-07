@@ -1,7 +1,5 @@
-from datetime import datetime, timedelta
-
-
-DATE_FORMAT = "%Y-%m-%dT%H:%M"
+import datetime
+import isodate
 
 
 def create_date_slice(time_arg: str | slice):
@@ -9,15 +7,15 @@ def create_date_slice(time_arg: str | slice):
     Replaces (I hope) dmidc.utils.normalise_time_argument
     """
     if isinstance(time_arg, str):
-        date_ini = datetime.strptime(time_arg, DATE_FORMAT)
+        date_ini = isodate.parse_datetime(time_arg)
         return slice(date_ini, date_ini)
 
     if isinstance(time_arg, slice):
         if time_arg.start is None or time_arg.stop is None:
             raise ValueError("The slice must have a defined start and stop")
         
-        date_ini = datetime.strptime(time_arg.start, DATE_FORMAT)
-        date_end = datetime.strptime(time_arg.stop, DATE_FORMAT)
+        date_ini = isodate.parse_datetime(time_arg.start)
+        date_end = isodate.parse_datetime(time_arg.stop)
         return slice(date_ini, date_end)
     
     raise TypeError("The argument must be str or slice of str")
@@ -30,7 +28,7 @@ def split_date_slice_3h(time_arg: slice):
     """
     date_ini = time_arg.start
     date_end = time_arg.stop
-    interval = timedelta(hours=3)
+    interval = datetime.timedelta(hours=3)
 
     results = []
     current = date_ini

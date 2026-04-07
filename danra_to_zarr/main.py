@@ -176,7 +176,7 @@ def create_zarr_dataset(
     elif level_name_mapping is None:
         ds = xr.concat(datasets, dim="level")
     else:
-        ds = xr.merge(datasets)
+        ds = xr.merge(datasets, compat='no_conflicts')
 
     if level_name_mapping is None:
         # TODO: this should really be done in dmidc.harmonie.load
@@ -268,7 +268,7 @@ if __name__ == "__main__":
     kwargs = dict(variables=["t", "u", "v", "r"], levels=[1000, 900])
     rechunk_to = dict(time=4, x=512, y=512)
     analysis_time = create_date_slice(
-        slice("2011-01-02T00:00", "2011-01-03T00:00")
+        slice("2011-08-02T00:00", "2011-08-03T00:00")
     )
 
     def _time_to_str(t):
