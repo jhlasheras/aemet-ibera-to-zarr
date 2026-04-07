@@ -64,7 +64,7 @@ PROJCRS["AEMET HARMONIE IBERA lambert projection",
     ],
     USAGE[
         AREA["Spain and surrounding regions"],
-        BBOX[25.5, -22, 47.5, 9],
+        BBOX[23.2, -23.5, 49.0, 7.3],
         SCOPE["Ibera reanalysis projection"]
     ]
 ]
