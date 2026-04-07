@@ -176,7 +176,7 @@ def create_zarr_dataset(
     elif level_name_mapping is None:
         ds = xr.concat(datasets, dim="level")
     else:
-        ds = xr.merge(datasets)
+        ds = xr.merge(datasets, compat='no_conflicts')
 
     if level_name_mapping is None:
         # TODO: this should really be done in dmidc.harmonie.load
