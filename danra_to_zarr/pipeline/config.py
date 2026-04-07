@@ -18,8 +18,8 @@ FP_TEMP_ROOT_DEFAULT = Path(os.environ.get("TEMP")) / "ibera/tempfiles"
 
 VERSION = f"v{__version__.split('+')[0]}"
 
-t_start = "2011-08-01T00:00"
-t_end = "2011-08-11T00:00"
+t_start = "1989-09-01T00:00"
+t_end = "1990-08-27T00:00" # "2001-06-30T00:00" # 2012-06-30T00:00
 
 # 10 days with 24 samples/day => 240 samples, which matches chunksize 240 in time
 # once we have a full chunk in time we store this on dmidata (since this will
@@ -29,7 +29,7 @@ dt_timestep = isodate.parse_duration("PT1H")
 dt_chunk = t_chunk_size * dt_timestep
 
 TIME_PARTITIONS_LOCALLY = ["P1D"]
-"""
+
 TIME_PARTITIONS_ON_DMIDATA = [
     isodate.duration_isoformat(dt) for dt in [dt_chunk, dt_chunk * 6, dt_chunk * 36]
 ]
@@ -38,7 +38,7 @@ TIME_PARTITIONS_ON_DMIDATA = [
 TIME_PARTITIONS_ON_DMIDATA = [
     isodate.duration_isoformat(dt_chunk)
 ]
-
+"""
 INTERMEDIATE_TIME_PARTITIONING = TIME_PARTITIONS_LOCALLY + TIME_PARTITIONS_ON_DMIDATA
 
 # root path for temporary data that shouldn't be stored in the default temp path
@@ -117,9 +117,9 @@ DATA_COLLECTION = dict(
                             "mld",
                             "pres",
                             "prtp",
-                            "psct",
+                            #"psct",
                             "pscw",
-                            "pstb",
+                            #"pstb",
                             # "pstbc", # not found in IBERA
                             # "sf", # not found in IBERA
                             "swavr",
@@ -150,29 +150,32 @@ DATA_COLLECTION = dict(
                         "tmin": [2],
                         "tmax": [2],
                         "r": [2],
-                        "2sh": [2],
+                        # "2sh": [2], # not found in the new files of IBERA
                         "u": [10],
                         "v": [10],
-                        "ws": [10],
-                        "wdir": [10],
+                        # "ws": [10], # not available in analysis files
+                        # "wdir": [10], # not available in analysis files
                         "fg": [10],
                     },
                 },
                 level_name_mapping="{var_name}{level:d}m",
             ),
             entireAtmosphere=dict(
-                variables=dict(wvint=[0], cape=[0]),
+                variables=dict(wvint=[0], cape=[0], rayd=[0]),
                 level_name_mapping="{var_name}_column",
             ),
             # the variables `nswrt` and `nlwrt` are not available with timeRangeIndicator==0
             # for all source tar-files, and so I am excluding them for now
             nominalTop=dict(
-                variables={v: [0] for v in "nswrt nlwrt".split()},
+                variables={v: [0] for v in "bt_wv_cl bt_ir_cl".split()},
                 level_name_mapping="{var_name}_toa"
             ),
             heightAboveSea=dict(
                 variables=dict(pres=[0]), level_name_mapping="{var_name}_seasurface"
             ),
+            meanSea=dict(
+                variables=dict(t=[0]), level_name_mapping="{var_name}_seasurface"
+            )
             # This level-type named "CONSTANTS" is used to indicate we want
             # constant fields (land-sea mask and surface geopotential)
             # CONSTANTS=dict(variables=dict(lsm=[0], z=[0])),
@@ -181,14 +184,11 @@ DATA_COLLECTION = dict(
             heightAboveGround=dict(
                 variables={
                     **{
-                        "sr": [810, 811]
-                    },
-                    **{
                         v: [830, 831, 840, 841]
                         for v in "t sm".split()
                     },
                 },
-            )
+            ),
         )
     ),
 )
@@ -239,6 +239,7 @@ CF_CANONICAL_UNITS = dict(
     wind_from_direction="degree",
     wind_speed_of_gust="m s-1",
     surface_roughness_length="m",
+    surface_temperature="K",
 )
 
 CF_EXTRA_FIELDS = dict(
@@ -322,6 +323,7 @@ CF_STANDARD_NAME_TO_DANRA_NAME = dict(
         # nlwrt="toa_net_downward_longwave_flux", # up/downward? 
     ),
     heightAboveSea=dict(pres="air_pressure_at_mean_sea_level"),
+    meanSea=dict(t="surface_temperature")
 )
 CF_STANDARD_NAME_TO_DANRA_NAME["heightAboveGround"]["2sh"] = "specific_humidity"
 
