@@ -5,52 +5,53 @@ description = "Process IBERA refs files to Zarr"
 authors = [
     {name = "Antonio Jiménez-Garrote", email = "proyecto1_de330@aemet.es"},
 ]
-dependencies = [
-    "rechunker>=0.5.2",
-    "loguru>=0.7.2",
-    "luigi>=3.4.0",
-    "dask[distributed]>=2024.1.1",
-    "metpy>=1.6.2",
-    "markdown2>=2.4.13",
-    "numcodecs<0.16",
-    "cfunits>=3.3.7",
-    "isodate>=0.6.1",
-    "parse>=1.20.2",
-    "tabulate>=0.9.0",
-    "gribscan",
-]
+dependencies = []
 requires-python = ">=3.9"
 readme = "README.md"
-license = {text = "MIT"}
 
-[project.optional-dependencies]
-analysis = [
-    "cartopy>=0.22.0",
-    "matplotlib>=3.8.2",
-    "ipykernel>=6.28.0",
-]
 [build-system]
-requires = ["pdm-backend"]
-build-backend = "pdm.backend"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.isort]
-profile = "black"
+# ── Pixi ──────────────────────────────────────────────────────────────────────
 
-[tool.pdm.dev-dependencies]
-dev = [
-    "ipykernel>=6.27.1",
-    "nb-black @ git+https://github.com/leifdenby/nb_black/",
-    "rich>=13.9.4",
-    "tabulate>=0.9.0",
-    "nbconvert>=7.12.0",
-    "pre-commit>=3.6.0",
-    "ipdb>=0.13.13",
-]
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64"]
 
-[[tool.pdm.source]]
-name = "dmi-nexus"
-url = "https://nexus.dmi.dk/repository/pypi-snapshots/simple"
-verify_ssl = false
+[tool.pixi.dependencies]
+python = ">=3.9"
+s3cmd = "*"
+s3fs = ">=2026.3.0,<2027"
 
-[tool.uv.sources]
+[tool.pixi.pypi-dependencies]
+danra_to_zarr = { path = ".", editable = true }
+rechunker = ">=0.5.2"
+loguru = ">=0.7.2"
+luigi = ">=3.4.0"
+dask = {version = ">=2024.1.1", extras = ["distributed"]}
+metpy = ">=1.6.2"
+markdown2 = ">=2.4.13"
+cfunits = ">=3.3.7"
+isodate = ">=0.6.1"
 gribscan = { git = "https://github.com/simonkamuk/gribscan", rev = "524f829405c576f2266276dc0a2ca669fcad8926" }
+parse = ">=1.20.2"
+
+[tool.pixi.feature.analysis.pypi-dependencies]
+cartopy = ">=0.22.0"
+matplotlib = ">=3.8.2"
+ipykernel = ">=6.28.0"
+
+[tool.pixi.feature.dev.pypi-dependencies]
+ipykernel = ">=6.27.1"
+rich = ">=13.9.4"
+tabulate = ">=0.9.0"
+nbconvert = ">=7.12.0"
+pre-commit = ">=3.6.0"
+ipdb = ">=0.13.13"
+nb-black = { git = "https://github.com/leifdenby/nb_black/" }
+
+[tool.pixi.environments]
+default = { features = [], solve-group = "default" }
+analysis = { features = ["analysis"], solve-group = "default" }
+dev = { features = ["dev"], solve-group = "default" }
