@@ -209,7 +209,7 @@ def create_zarr_dataset(
             )
 
     mapper = rechunk_and_write(
-        ds=ds, fp_out=fp_out, fp_temp=fp_temp, rechunk_to=rechunk_to, max_mem=max_memory
+        ds=ds.astype('float32'), fp_out=fp_out, fp_temp=fp_temp, rechunk_to=rechunk_to, max_mem=max_memory
     )
 
     ds_zarr = xr.open_zarr(mapper)

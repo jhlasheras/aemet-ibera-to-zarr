@@ -27,6 +27,7 @@ class ZarrTarget(luigi.Target):
         return xr.open_zarr(self.fp)
 
     def write(self, ds):
+        ds = ds.astype('float32')
         ds.to_zarr(self.path)
 
     @property

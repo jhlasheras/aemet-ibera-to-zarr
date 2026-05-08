@@ -16,14 +16,12 @@ FP_ROOT = FP_DIMIDATA_ROOT / "data"
 # FP_TEMP_ROOT for different aggregate ranges below
 FP_TEMP_ROOT_DEFAULT = Path(os.environ.get("TEMP")) / "ibera/tempfiles"
 
-VERSION = f"v{__version__.split('+')[0]}"
+VERSION = "test_60D_02_fast"#f"v{__version__.split('+')[0]}"
 
-t_start = "1989-09-01T00:00"
-t_end = "1990-08-27T00:00" # "2001-06-30T00:00" # 2012-06-30T00:00
+t_start = "1990-03-22T00:00"
+t_end = "1990-05-21T00:00" # "2001-06-30T00:00" # 2012-06-30T00:00
 
-# 10 days with 24 samples/day => 240 samples, which matches chunksize 240 in time
-# once we have a full chunk in time we store this on dmidata (since this will
-# reduce the number of small files)
+# 10 days with 24 samples/day => 240 samples (+1 additional for overlaped timestep)
 t_chunk_size = 240
 dt_timestep = isodate.parse_duration("PT1H")
 dt_chunk = t_chunk_size * dt_timestep
@@ -31,7 +29,8 @@ dt_chunk = t_chunk_size * dt_timestep
 TIME_PARTITIONS_LOCALLY = ["P1D"]
 
 TIME_PARTITIONS_ON_DMIDATA = [
-    isodate.duration_isoformat(dt) for dt in [dt_chunk, dt_chunk * 6, dt_chunk * 36]
+    # isodate.duration_isoformat(dt) for dt in [dt_chunk, dt_chunk * 6, dt_chunk * 36]
+    isodate.duration_isoformat(dt) for dt in [dt_chunk, dt_chunk * 6]
 ]
 """
 # test for collection of 10 days
@@ -63,10 +62,10 @@ DELETE_INTERMEDIATE_ZARR_FILES["CONSTANTS"] = True
 
 DATA_COLLECTION = dict(
     description=f"All variables for {t_start} to {t_end} on all levels",
-    # x and y chunksize are created so that domain is split into 5x5=25 roughly
+    # x and y chunksize are created so that domain is split into 3x5=15 roughly
     # equal chunks that we time chunksize of 240 gives ~100MB chunks for each
-    # level/single-level field
-    rechunk_to=dict(time=t_chunk_size, x=240, y=216, pressure=1, altitude=1, soillev=1),
+    # level/single-level field (float32 precision)
+    rechunk_to=dict(time=t_chunk_size, x=257, y=381, pressure=1, altitude=1, soillev=1),
     timespan=slice(t_start, t_end),
     parts=dict(
         height_levels=dict(
@@ -173,9 +172,10 @@ DATA_COLLECTION = dict(
             heightAboveSea=dict(
                 variables=dict(pres=[0]), level_name_mapping="{var_name}_seasurface"
             ),
-            meanSea=dict(
-                variables=dict(t=[0]), level_name_mapping="{var_name}_seasurface"
-            )
+            # meanSea are grib edition 1 which have different grid
+            # meanSea=dict(
+            #     variables=dict(t=[0]), level_name_mapping="{var_name}_seasurface"
+            # )
             # This level-type named "CONSTANTS" is used to indicate we want
             # constant fields (land-sea mask and surface geopotential)
             # CONSTANTS=dict(variables=dict(lsm=[0], z=[0])),
