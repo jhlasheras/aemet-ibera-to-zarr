@@ -161,6 +161,7 @@ def deaccumulate_in_time(ds: xr.Dataset, var_name: str, time_dim: str="time") ->
     """
     da = ds[var_name]
     deacc = (da - da.shift({time_dim: 1})).fillna(da.isel({time_dim: 0}))
+    deacc = deacc.clip(min=0, keep_attrs=True)
     ds[var_name] = deacc
     return ds
 
