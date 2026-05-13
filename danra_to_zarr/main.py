@@ -9,6 +9,7 @@ except ImportError:
 
 import warnings
 
+import numpy as np
 import fsspec
 import rechunker
 import xarray as xr
@@ -16,7 +17,7 @@ from loguru import logger
 from zarr.convenience import consolidate_metadata
 
 from .timeutils import create_date_slice
-from .iberautils import ibera_load, _looking_for_soil_gribs
+from .iberautils import ibera_load, _looking_for_soil_gribs, get_vars_from_steptype
 
 
 def _is_listlike(v):
@@ -207,6 +208,13 @@ def create_zarr_dataset(
                 "Not all time increments are the same in the produced zarr dataset."
                 " Maybe some of the loaded GRIB files were incomplete?"
             )
+    
+    if not get_vars_from_steptype(ds, ["accum", "max", "min"]):
+        near_end = analysis_time.stop - np.timedelta64(30, "m")
+        ds = ds.sel(time=slice(analysis_time.start, near_end))
+    else:
+        near_start = analysis_time.start + np.timedelta64(30, "m")
+        ds = ds.sel(time=slice(near_start, analysis_time.stop))
 
     mapper = rechunk_and_write(
         ds=ds.astype('float32'), fp_out=fp_out, fp_temp=fp_temp, rechunk_to=rechunk_to, max_mem=max_memory

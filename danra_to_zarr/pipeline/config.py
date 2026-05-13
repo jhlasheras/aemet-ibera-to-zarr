@@ -16,12 +16,12 @@ FP_ROOT = FP_DIMIDATA_ROOT / "data"
 # FP_TEMP_ROOT for different aggregate ranges below
 FP_TEMP_ROOT_DEFAULT = Path(os.environ.get("TEMP")) / "ibera/tempfiles"
 
-VERSION = "test_60D_02_fast"#f"v{__version__.split('+')[0]}"
+VERSION = "test_60D_03_split"#f"v{__version__.split('+')[0]}"
 
-t_start = "1990-03-22T00:00"
-t_end = "1990-05-21T00:00" # "2001-06-30T00:00" # 2012-06-30T00:00
+t_start = "1990-05-21T00:00"
+t_end = "1990-07-20T00:00" # "2001-06-30T00:00" # 2012-06-30T00:00
 
-# 10 days with 24 samples/day => 240 samples (+1 additional for overlaped timestep)
+# 10 days with 24 samples/day => 240 samples
 t_chunk_size = 240
 dt_timestep = isodate.parse_duration("PT1H")
 dt_chunk = t_chunk_size * dt_timestep
@@ -101,7 +101,7 @@ DATA_COLLECTION = dict(
                 }
             )
         ),
-        single_levels=dict(
+        single_levels_inst=dict(
             heightAboveGround=dict(
                 variables={
                     **{
@@ -112,7 +112,6 @@ DATA_COLLECTION = dict(
                             #"mcc",
                             "tcc",
                             # "icei", # not found in IBERA
-                            "lwavr",
                             "mld",
                             "pres",
                             "prtp",
@@ -121,24 +120,9 @@ DATA_COLLECTION = dict(
                             #"pstb",
                             # "pstbc", # not found in IBERA
                             # "sf", # not found in IBERA
-                            "swavr",
                             "vis",
                             #"xhail",
-                            "rain",
-                            "snow",
-                            "snsub",
-                            "nlwrs",
-                            "nswrs",
-                            "lhsub",
-                            "lhe",
-                            "grpl",
-                            "dne",
-                            "grad",
                             #"sshf", # not found in IBERA
-                            "wevap",
-                            "vflx",
-                            "uflx",
-                            "tp",
                             "cb",
                             "ct",
                         ]
@@ -146,15 +130,12 @@ DATA_COLLECTION = dict(
                     **{
                         "t": [0, 2],
                         "td": [2],
-                        "tmin": [2],
-                        "tmax": [2],
                         "r": [2],
                         # "2sh": [2], # not found in the new files of IBERA
                         "u": [10],
                         "v": [10],
                         # "ws": [10], # not available in analysis files
                         # "wdir": [10], # not available in analysis files
-                        "fg": [10],
                     },
                 },
                 level_name_mapping="{var_name}{level:d}m",
@@ -179,6 +160,39 @@ DATA_COLLECTION = dict(
             # This level-type named "CONSTANTS" is used to indicate we want
             # constant fields (land-sea mask and surface geopotential)
             # CONSTANTS=dict(variables=dict(lsm=[0], z=[0])),
+        ),
+        single_levels_accum=dict(
+            heightAboveGround=dict(
+                variables={
+                    **{
+                        v: [0]
+                        for v in [
+                            "lwavr",
+                            "swavr",
+                            "rain",
+                            "snow",
+                            "snsub",
+                            "nlwrs",
+                            "nswrs",
+                            "lhsub",
+                            "lhe",
+                            "grpl",
+                            "dne",
+                            "grad",
+                            "wevap",
+                            "vflx",
+                            "uflx",
+                            "tp",
+                        ]
+                    },
+                    **{
+                        "tmin": [2],
+                        "tmax": [2],
+                        "fg": [10],
+                    },
+                },
+                level_name_mapping="{var_name}{level:d}m",
+            ),
         ),
         soil_levels=dict(
             heightAboveGround=dict(
@@ -332,23 +346,27 @@ VARIABLE_RENAMING = dict(
     # (Leif) opinion. Rather than implementing functiontionality to make the
     # formatting string conditional I will just rename these variables before
     # writing the final output
-    single_levels=dict(
-        hcc0m="hcc",
+    single_levels_inst=dict(
+        #hcc0m="hcc",
         # icei0m="icei",
-        lcc0m="lcc",
-        lwavr0m="lwavr",
-        mcc0m="mcc",
+        #lcc0m="lcc",
+        #mcc0m="mcc",
         mld0m="mld",
         prtp0m="prtp",
-        psct0m="psct",
+        #psct0m="psct",
         pscw0m="pscw",
-        pstb0m="pstb",
+        #pstb0m="pstb",
         # pstbc0m="pstbc",
-        swavr0m="swavr",
-        xhail0m="xhail",
+        #xhail0m="xhail",
         tcc0m="tcc",
         # sf0m="sf",
         vis0m="vis",
+        cb0m="cb",
+        ct0m="ct",
+    ),
+    single_levels_accum=dict(
+        lwavr0m="lwavr",
+        swavr0m="swavr",
         rain0m="rain",
         snow0m="snow",
         snsub0m="snsub",
@@ -359,13 +377,10 @@ VARIABLE_RENAMING = dict(
         grpl0m="grpl",
         dne0m="dne",
         grad0m="grad",
-        sshf0m="sshf",
         wevap0m="wevap",
         vflx0m="vflx",
         uflx0m="uflx",
         tp0m="tp",
-        cb0m="cb",
-        ct0m="ct",
     ),
 )
-VARIABLE_RENAMING["single_levels"]["2sh2m"] = "q2m"
+#VARIABLE_RENAMING["single_levels_inst"]["2sh2m"] = "q2m"

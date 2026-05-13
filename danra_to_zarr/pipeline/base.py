@@ -2,7 +2,6 @@ import hashlib
 import shutil
 import tempfile
 from pathlib import Path
-from functools import reduce
 
 import isodate
 import luigi
@@ -11,7 +10,6 @@ import xarray as xr
 from loguru import logger
 
 from ..main import create_zarr_dataset
-from ..iberautils import merge_cycles_ibera
 from .config import DELETE_INTERMEDIATE_ZARR_FILES, FP_TEMP_ROOT, FP_TEMP_ROOT_DEFAULT
 from .utils import time_to_str
 
@@ -44,7 +42,6 @@ class DanraZarrSubset(luigi.Task):
     t_end = luigi.DateMinuteParameter()
     aggregate_name = luigi.Parameter()
     variables = luigi.DictParameter()
-    #levels = luigi.DictParameter()
     level_type = luigi.Parameter()
     rechunk_to = luigi.DictParameter()
     level_name_mapping = luigi.OptionalDictParameter(default=None)
@@ -74,7 +71,6 @@ class DanraZarrSubset(luigi.Task):
                 analysis_time=self.analysis_time,
                 rechunk_to=rechunk_to,
                 variables=self.variables,
-                #levels=self.levels,
                 level_type=self.level_type,
                 level_name_mapping=self.level_name_mapping,
             )
@@ -152,7 +148,6 @@ class DanraZarrSubsetAggregated(DanraZarrSubset):
                 t_start=t_start,
                 t_end=t_end,
                 aggregate_name=t_str_interval,
-                #aggregate_name=self.aggregate_name,
                 variables=self.variables,
                 level_type=self.level_type,
                 rechunk_to=self.rechunk_to,
@@ -176,7 +171,7 @@ class DanraZarrSubsetAggregated(DanraZarrSubset):
                 raise Exception(f"There was an exception opening {inp.path}: {ex}")
             datasets.append(ds)
 
-        ds = reduce(merge_cycles_ibera, datasets)
+        ds = xr.concat(datasets, dim="time")
 
         rechunk_to = dict(self.rechunk_to)
         # remove chunking along dimensions not in the dataset
