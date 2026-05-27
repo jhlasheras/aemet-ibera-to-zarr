@@ -50,6 +50,13 @@ def ensure_standard_lons(ds: xr.Dataset, lon_coord: str = "lon"):
     return ds
 
 
+def remove_some_attrs(ds: xr.Dataset, attrs_rm=["cfName", "cfVarName", "dataType"]):
+    for var in ds.data_vars:
+        for attr in attrs_rm:
+            ds[var].attrs.pop(attr, None)
+    return ds
+
+
 def get_vars_from_steptype(ds: xr.Dataset, steptype: str | list):
     if isinstance(steptype, str):
         return [v for v in ds.data_vars if ds[v].attrs.get("stepType") == steptype]
@@ -184,6 +191,7 @@ def ibera_load_cycle(
     )
     ds = xr.open_zarr(f"reference::{fp_in}")
     ds = ensure_standard_lons(ds)
+    ds = remove_some_attrs(ds)
     # The nominalTop level type only contains variables with stepType='accum',
     # so they do not appear in the analyses. This causes the cycle
     # concatenation to fail. I fill the analysis timestep with NaN.
