@@ -2,7 +2,6 @@ import hashlib
 import shutil
 import tempfile
 from pathlib import Path
-from functools import reduce
 
 import isodate
 import luigi
@@ -11,7 +10,6 @@ import xarray as xr
 from loguru import logger
 
 from ..main import create_zarr_dataset
-from ..iberautils import merge_cycles_ibera
 from .config import DELETE_INTERMEDIATE_ZARR_FILES, FP_TEMP_ROOT, FP_TEMP_ROOT_DEFAULT
 from .utils import time_to_str
 
@@ -175,7 +173,7 @@ class DanraZarrSubsetAggregated(DanraZarrSubset):
                 raise Exception(f"There was an exception opening {inp.path}: {ex}")
             datasets.append(ds)
 
-        ds = reduce(merge_cycles_ibera, datasets)
+        ds = xr.concat(datasets, dim="time", join="exact")
 
         rechunk_to = dict(self.rechunk_to)
         # remove chunking along dimensions not in the dataset

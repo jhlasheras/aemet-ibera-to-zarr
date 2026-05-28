@@ -37,13 +37,14 @@ uv sync
 6. Se ha eliminado el dataset `static_fields`.
 7. Se han modificado los metadatos para ajustarse a IBERA.
 8. Arreglado el renombre de las variables para la parte del dataset `single_levels`.
+9. Se ha separado `single_levels` en `single_levels_instant` y `single_levels_accum`.
 
 # Usage
 **Nota: Para que el scripting funcione es necesario producir en un paso anterior los refs/*.jsons con gribscan.** Es posible encontrar toda la información en [este repositorio](https://gitlab.aemet.es/proyecto1_de330/nwp-forecast-zarr-creator#), que también ha sido adaptado de este otro [repositorio original del DMI](https://github.com/dmidk/nwp-forecast-zarr-creator/tree/main).
 
 Una vez generados los archivos previos necesarios, se pueden generar los siguientes productos (**Nota2: No olvide ejecutar los programas en nodos de cómputo con al menos 8 GB de RAM**):
 
-- Una parte del dataset (`single_levels`, `height_levels`, `pressure_levels` o `soil_levels`):
+- Una parte del dataset (`single_levels_instant`, `single_levels_accum`, `height_levels`, `pressure_levels` o `soil_levels`):
 ```bash
 python -m luigi --module danra_to_zarr.pipeline DanraZarrCollection --part-id <part> --local-scheduler
 ```

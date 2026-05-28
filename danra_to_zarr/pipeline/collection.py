@@ -250,6 +250,7 @@ class DanraZarrCollection(luigi.Task):
 
         for level_type, level_type_variables in part_contents.items():
             tasks[level_type] = {}
+            source_level_type = level_type_variables.get("source_level_type", level_type)
 
             if level_type == "CONSTANTS":
                 # for constants the time is irrelevant to the data but the
@@ -261,7 +262,7 @@ class DanraZarrCollection(luigi.Task):
                     + datetime.timedelta(hours=3),
                     aggregate_name="CONSTANTS",
                     variables=level_type_variables["variables"],
-                    level_type="CONSTANTS",
+                    level_type=source_level_type,
                     rechunk_to=collection_details["rechunk_to"],
                 )
             else:
@@ -274,7 +275,7 @@ class DanraZarrCollection(luigi.Task):
                     aggregate_name="complete",
                     t_intervals=config.INTERMEDIATE_TIME_PARTITIONING,
                     variables=level_type_variables["variables"],
-                    level_type=level_type,
+                    level_type=source_level_type,
                     rechunk_to=collection_details["rechunk_to"],
                     level_name_mapping=level_name_mapping,
                 )
@@ -298,15 +299,16 @@ class DanraZarrCollection(luigi.Task):
         for level_type, level_type_inputs in part_inputs.items():
             ds_level_type = level_type_inputs.open()
             level_name_mapping = part_config[level_type].get("level_name_mapping")
+            source_level_type = part_config[level_type].get("source_level_type", level_type)
             _add_standard_names_and_check_units(
                 ds=ds_level_type,
-                level_type=level_type,
+                level_type=source_level_type,
                 level_name_mapping=level_name_mapping,
             )
 
             for var_name in ds_level_type.data_vars:
                 da_var = ds_level_type[var_name]
-                da_var.attrs["level_type"] = level_type
+                da_var.attrs["level_type"] = source_level_type
                 part_contents[var_name] = da_var
 
         ds_part = xr.Dataset()

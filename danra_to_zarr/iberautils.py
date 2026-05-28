@@ -6,10 +6,11 @@ import numpy as np
 from .timeutils import split_date_slice_3h
 
 
-PATH_REFS_ROOT = os.environ.get("TEMP") + "/nwp-forecast-zarr-creator/refs/"
+PATH_REFS_ROOT = os.environ.get("TEMP","/tmp") + "/nwp-forecast-zarr-creator/refs/"
 PATH_REFS_FORMAT = PATH_REFS_ROOT + "{grib_ed}/{date_iso_str}Z.jsons/{level_type}.json"
 SOIL_LEVELS = [810, 811, 830, 831, 840, 841]
 X_COORDINATE_START = -1605001.954151
+ACCUMULATION_STEP_TYPES = {"accum", "max", "min"}
 
 
 def _time_to_str_2(t):
@@ -57,6 +58,51 @@ def get_vars_from_steptype(ds: xr.Dataset, steptype: str | list):
         return [v for v in ds.data_vars if ds[v].attrs.get("stepType") in steptype]
     else:
         raise TypeError(f"Wrong dtype for steptype argument: {type(steptype)}")
+
+
+def trim_time_interval_boundary(ds: xr.Dataset, analysis_time: slice) -> xr.Dataset:
+    """
+    Store time intervals without duplicated boundaries.
+
+    Instantaneous variables use [start, end), while accumulated/min/max
+    variables use (start, end]. Mixed temporal conventions must be stored in
+    separate zarrs, otherwise xarray would align on the union of both time axes.
+    """
+    if "time" not in ds.dims:
+        return ds
+
+    time_vars = [v for v in ds.data_vars if "time" in ds[v].dims]
+    if not time_vars:
+        return ds
+
+    accumulation_vars = [
+        v
+        for v in time_vars
+        if ds[v].attrs.get("stepType") in ACCUMULATION_STEP_TYPES
+    ]
+    instant_vars = [v for v in time_vars if v not in accumulation_vars]
+
+    if accumulation_vars and instant_vars:
+        raise ValueError(
+            "Cannot trim a dataset containing both instantaneous and "
+            "accumulated/min/max variables without creating different time "
+            f"coordinates. Split these variables first. Instantaneous: "
+            f"{instant_vars}. Accumulated/min/max: {accumulation_vars}."
+        )
+
+    if ds.sizes["time"] == 0:
+        return ds
+
+    if accumulation_vars:
+        start = np.datetime64(analysis_time.start, "ns")
+        if ds.time.values[0] == start:
+            return ds.isel(time=slice(1, None))
+        return ds
+
+    stop = np.datetime64(analysis_time.stop, "ns")
+    if ds.time.values[-1] == stop:
+        return ds.isel(time=slice(None, -1))
+    return ds
 
 
 def replace_all_coords(ds_orig, ds_dest):
@@ -227,4 +273,3 @@ def ibera_load(
         else:
             ds_left = ds_right
     return ds_comb
-

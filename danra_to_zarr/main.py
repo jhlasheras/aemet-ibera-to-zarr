@@ -16,7 +16,7 @@ from loguru import logger
 from zarr.convenience import consolidate_metadata
 
 from .timeutils import create_date_slice
-from .iberautils import ibera_load, _looking_for_soil_gribs
+from .iberautils import ibera_load, _looking_for_soil_gribs, trim_time_interval_boundary
 
 
 def _is_listlike(v):
@@ -198,6 +198,9 @@ def create_zarr_dataset(
             raise NotImplementedError(level_type)
 
     if data_kind != "CONSTANTS":
+        ds = trim_time_interval_boundary(ds, analysis_time)
+
+    if data_kind != "CONSTANTS":
         # check that all time-steps have the same length, it appears that some
         # output files are sometimes incomplete... we need to check that the source
         # files have been fixed
@@ -295,4 +298,3 @@ if __name__ == "__main__":
         level_type=level_type,
         **kwargs,
     )
-
