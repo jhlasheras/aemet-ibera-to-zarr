@@ -16,10 +16,10 @@ FP_ROOT = FP_DIMIDATA_ROOT / "data"
 # FP_TEMP_ROOT for different aggregate ranges below
 FP_TEMP_ROOT_DEFAULT = Path(os.environ.get("TEMP")) / "ibera/tempfiles"
 
-VERSION = "test_60D_03_split"#f"v{__version__.split('+')[0]}"
+VERSION = "IBERA4_01"
 
-t_start = "1990-05-21T00:00"
-t_end = "1990-07-20T00:00" # "2001-06-30T00:00" # 2012-06-30T00:00
+t_start = "2016-10-11T00:00"
+t_end = "2016-12-10T00:00"
 
 # 10 days with 24 samples/day => 240 samples
 t_chunk_size = 240
@@ -254,6 +254,7 @@ CF_CANONICAL_UNITS = dict(
     wind_speed_of_gust="m s-1",
     surface_roughness_length="m",
     surface_temperature="K",
+    frequency_of_lightning_flashes_per_unit_area="km**-2 h**-1",  # XXX: should be `m**-2 s**-1`
 )
 
 CF_EXTRA_FIELDS = dict(
@@ -330,7 +331,8 @@ CF_STANDARD_NAME_TO_DANRA_NAME = dict(
     entireAtmosphere=dict(
         # CAPE appears be calculated wrt surface in Harmonie, https://github.com/Hirlam/Harmonie/blob/abf7cdbe6c4d2460005ab2c00e286198b2f384c1/util/gl/grb/cape.f90#L35
         cape="atmosphere_convective_available_potential_energy_wrt_surface",
-        wvint="atmosphere_mass_content_of_water_vapor"
+        wvint="atmosphere_mass_content_of_water_vapor",
+        rayd="frequency_of_lightning_flashes_per_unit_area"
     ),
     nominalTop=dict(
         # nswrt="toa_net_downward_shortwave_flux", # up/downward?
