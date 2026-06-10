@@ -188,7 +188,7 @@ DATA_COLLECTION = dict(
                     **{
                         "tmin": [2],
                         "tmax": [2],
-                        "fg": [10],
+                        "max_i10fg": [10],
                     },
                 },
                 level_name_mapping="{var_name}{level:d}m",
@@ -324,7 +324,7 @@ CF_STANDARD_NAME_TO_DANRA_NAME = dict(
         # 2sh="specific_humidity", # XXX: raise error due to start with a digit
         ws="wind_speed",
         wdir="wind_from_direction", # or wind_to_direction? Exception: Units missmatch for wdir10m, wind_from_direction Degree true != degree
-        fg="wind_speed_of_gust",
+        max_i10fg="wind_speed_of_gust",
         #sr="surface_roughness_length", # not sure
         #sm="",
     ),
@@ -386,3 +386,4 @@ VARIABLE_RENAMING = dict(
     ),
 )
 #VARIABLE_RENAMING["single_levels_inst"]["2sh2m"] = "q2m"
+VARIABLE_RENAMING["single_levels_accum"]["max_i10fg10m"] = "fg10m"

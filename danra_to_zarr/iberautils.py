@@ -181,8 +181,17 @@ def ibera_load_cycle(
         # To avoid: KeyError: "no index found for coordinate 'level'"
         if isinstance(level, int):
             level = [level]
+        fp_in_ref = None
+    elif level_type == "nominalTop":
+        grib_ed = "grib2"
+        fp_in_ref = PATH_REFS_FORMAT.format(
+            grib_ed=grib_ed,
+            date_iso_str=_time_to_str_2(analysis_time.start),
+            level_type="heightAboveSea"
+        )
     else:
         grib_ed = "grib2"
+        fp_in_ref = None
     date_ini = analysis_time.start
     fp_in = PATH_REFS_FORMAT.format(
         grib_ed=grib_ed,
@@ -192,6 +201,17 @@ def ibera_load_cycle(
     ds = xr.open_zarr(f"reference::{fp_in}")
     ds = ensure_standard_lons(ds)
     ds = remove_some_attrs(ds)
+    # El grid reconstruido de nominalTop con gribscan se encuentra ligeramente
+    # desplazado del resto: -1604999.170079 vs -1605001.954151 en la coord x.
+    # Creo que ha sido por el cambio de las tablas de definición. Se implementa
+    # este hack para sustituir el grid por el de, por ejemplo, heightAboveSea.
+    # Si no, single_levels_inst.zarr no puede crearse (resultan chunks
+    # incompatibles)
+    if fp_in_ref:
+        ds_ref = xr.open_zarr(f"reference::{fp_in_ref}")
+        ds_ref = ensure_standard_lons(ds_ref)
+        ds_ref = remove_some_attrs(ds_ref)
+        ds = replace_all_coords(ds_ref, ds)
     # The nominalTop level type only contains variables with stepType='accum',
     # so they do not appear in the analyses. This causes the cycle
     # concatenation to fail. I fill the analysis timestep with NaN.
