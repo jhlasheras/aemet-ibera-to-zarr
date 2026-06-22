@@ -167,7 +167,8 @@ def deaccumulate_in_time(ds: xr.Dataset, var_name: str, time_dim: str="time") ->
     Deaccumulated the values of one accum variable on time axis. Keep the same shape and replaces the variable in the original dataset
     """
     da = ds[var_name]
-    deacc = (da - da.shift({time_dim: 1})).fillna(da.isel({time_dim: 0}))
+    da_filled = da.fillna(0)
+    deacc = da - da_filled.shift({time_dim: 1})
     deacc = deacc.clip(min=0, keep_attrs=True)
     ds[var_name] = deacc
     return ds
