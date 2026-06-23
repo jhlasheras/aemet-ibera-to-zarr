@@ -144,7 +144,7 @@ def _add_standard_names_and_check_units(ds, level_type, level_name_mapping):
             pass
         else:
             ds[var_name].attrs["standard_name"] = standard_name
-            units = ds[var_name].units
+            units = ds[var_name].attrs.get("units", "-")
             step_type = ds[var_name].stepType
 
             # the land-sea mask units are "(0 - 1)" by default, this isn't a valid unit...
@@ -170,6 +170,11 @@ def _add_standard_names_and_check_units(ds, level_type, level_name_mapping):
             if (units == "kg m**-2 s**-1" and step_type == "accum"):
                 # the units are actually kg m-2 I think, judging from the values
                 units = "kg m-2"
+                ds[var_name].attrs["units"] = units
+
+            if (orig_var_name == "rayd" and units == "-"):
+                # the units are actually kg m-2 I think, judging from the values
+                units = "km**-2 h**-1"
                 ds[var_name].attrs["units"] = units
 
             if not _units_equal(units, expected_units):
