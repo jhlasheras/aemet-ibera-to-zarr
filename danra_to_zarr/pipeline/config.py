@@ -16,14 +16,12 @@ FP_ROOT = FP_DIMIDATA_ROOT / "data"
 # FP_TEMP_ROOT for different aggregate ranges below
 FP_TEMP_ROOT_DEFAULT = Path(os.environ.get("TEMP")) / "ibera/tempfiles"
 
-VERSION = f"v{__version__.split('+')[0]}"
+VERSION = "IBERA4_01"
 
-t_start = "1989-09-01T00:00"
-t_end = "1990-08-27T00:00" # "2001-06-30T00:00" # 2012-06-30T00:00
+t_start = "2016-10-11T00:00"
+t_end = "2016-12-10T00:00"
 
-# 10 days with 24 samples/day => 240 samples, which matches chunksize 240 in time
-# once we have a full chunk in time we store this on dmidata (since this will
-# reduce the number of small files)
+# 10 days with 24 samples/day => 240 samples
 t_chunk_size = 240
 dt_timestep = isodate.parse_duration("PT1H")
 dt_chunk = t_chunk_size * dt_timestep
@@ -31,7 +29,8 @@ dt_chunk = t_chunk_size * dt_timestep
 TIME_PARTITIONS_LOCALLY = ["P1D"]
 
 TIME_PARTITIONS_ON_DMIDATA = [
-    isodate.duration_isoformat(dt) for dt in [dt_chunk, dt_chunk * 6, dt_chunk * 36]
+    # isodate.duration_isoformat(dt) for dt in [dt_chunk, dt_chunk * 6, dt_chunk * 36]
+    isodate.duration_isoformat(dt) for dt in [dt_chunk, dt_chunk * 6]
 ]
 """
 # test for collection of 10 days
@@ -63,10 +62,10 @@ DELETE_INTERMEDIATE_ZARR_FILES["CONSTANTS"] = True
 
 DATA_COLLECTION = dict(
     description=f"All variables for {t_start} to {t_end} on all levels",
-    # x and y chunksize are created so that domain is split into 5x5=25 roughly
+    # x and y chunksize are created so that domain is split into 3x5=15 roughly
     # equal chunks that we time chunksize of 240 gives ~100MB chunks for each
-    # level/single-level field
-    rechunk_to=dict(time=t_chunk_size, x=240, y=216, pressure=1, altitude=1, soillev=1),
+    # level/single-level field (float32 precision)
+    rechunk_to=dict(time=t_chunk_size, x=257, y=381, pressure=1, altitude=1, soillev=1),
     timespan=slice(t_start, t_end),
     parts=dict(
         height_levels=dict(
@@ -102,7 +101,7 @@ DATA_COLLECTION = dict(
                 }
             )
         ),
-        single_levels=dict(
+        single_levels_inst=dict(
             heightAboveGround=dict(
                 variables={
                     **{
@@ -113,7 +112,6 @@ DATA_COLLECTION = dict(
                             #"mcc",
                             "tcc",
                             # "icei", # not found in IBERA
-                            "lwavr",
                             "mld",
                             "pres",
                             "prtp",
@@ -122,24 +120,9 @@ DATA_COLLECTION = dict(
                             #"pstb",
                             # "pstbc", # not found in IBERA
                             # "sf", # not found in IBERA
-                            "swavr",
                             "vis",
                             #"xhail",
-                            "rain",
-                            "snow",
-                            "snsub",
-                            "nlwrs",
-                            "nswrs",
-                            "lhsub",
-                            "lhe",
-                            "grpl",
-                            "dne",
-                            "grad",
                             #"sshf", # not found in IBERA
-                            "wevap",
-                            "vflx",
-                            "uflx",
-                            "tp",
                             "cb",
                             "ct",
                         ]
@@ -147,15 +130,12 @@ DATA_COLLECTION = dict(
                     **{
                         "t": [0, 2],
                         "td": [2],
-                        "tmin": [2],
-                        "tmax": [2],
                         "r": [2],
                         # "2sh": [2], # not found in the new files of IBERA
                         "u": [10],
                         "v": [10],
                         # "ws": [10], # not available in analysis files
                         # "wdir": [10], # not available in analysis files
-                        "fg": [10],
                     },
                 },
                 level_name_mapping="{var_name}{level:d}m",
@@ -173,12 +153,46 @@ DATA_COLLECTION = dict(
             heightAboveSea=dict(
                 variables=dict(pres=[0]), level_name_mapping="{var_name}_seasurface"
             ),
-            meanSea=dict(
-                variables=dict(t=[0]), level_name_mapping="{var_name}_seasurface"
-            )
+            # meanSea are grib edition 1 which have different grid
+            # meanSea=dict(
+            #     variables=dict(t=[0]), level_name_mapping="{var_name}_seasurface"
+            # )
             # This level-type named "CONSTANTS" is used to indicate we want
             # constant fields (land-sea mask and surface geopotential)
             # CONSTANTS=dict(variables=dict(lsm=[0], z=[0])),
+        ),
+        single_levels_accum=dict(
+            heightAboveGround=dict(
+                variables={
+                    **{
+                        v: [0]
+                        for v in [
+                            "lwavr",
+                            "swavr",
+                            "rain",
+                            "snow",
+                            "snsub",
+                            "nlwrs",
+                            "nswrs",
+                            "lhsub",
+                            "lhe",
+                            "grpl",
+                            "dne",
+                            "grad",
+                            "wevap",
+                            "vflx",
+                            "uflx",
+                            "tp",
+                        ]
+                    },
+                    **{
+                        "tmin": [2],
+                        "tmax": [2],
+                        "max_i10fg": [10],
+                    },
+                },
+                level_name_mapping="{var_name}{level:d}m",
+            ),
         ),
         soil_levels=dict(
             heightAboveGround=dict(
@@ -240,6 +254,7 @@ CF_CANONICAL_UNITS = dict(
     wind_speed_of_gust="m s-1",
     surface_roughness_length="m",
     surface_temperature="K",
+    frequency_of_lightning_flashes_per_unit_area="km**-2 h**-1",  # XXX: should be `m**-2 s**-1`
 )
 
 CF_EXTRA_FIELDS = dict(
@@ -309,14 +324,15 @@ CF_STANDARD_NAME_TO_DANRA_NAME = dict(
         # 2sh="specific_humidity", # XXX: raise error due to start with a digit
         ws="wind_speed",
         wdir="wind_from_direction", # or wind_to_direction? Exception: Units missmatch for wdir10m, wind_from_direction Degree true != degree
-        fg="wind_speed_of_gust",
+        max_i10fg="wind_speed_of_gust",
         #sr="surface_roughness_length", # not sure
         #sm="",
     ),
     entireAtmosphere=dict(
         # CAPE appears be calculated wrt surface in Harmonie, https://github.com/Hirlam/Harmonie/blob/abf7cdbe6c4d2460005ab2c00e286198b2f384c1/util/gl/grb/cape.f90#L35
         cape="atmosphere_convective_available_potential_energy_wrt_surface",
-        wvint="atmosphere_mass_content_of_water_vapor"
+        wvint="atmosphere_mass_content_of_water_vapor",
+        rayd="frequency_of_lightning_flashes_per_unit_area"
     ),
     nominalTop=dict(
         # nswrt="toa_net_downward_shortwave_flux", # up/downward?
@@ -332,23 +348,27 @@ VARIABLE_RENAMING = dict(
     # (Leif) opinion. Rather than implementing functiontionality to make the
     # formatting string conditional I will just rename these variables before
     # writing the final output
-    single_levels=dict(
-        hcc0m="hcc",
+    single_levels_inst=dict(
+        #hcc0m="hcc",
         # icei0m="icei",
-        lcc0m="lcc",
-        lwavr0m="lwavr",
-        mcc0m="mcc",
+        #lcc0m="lcc",
+        #mcc0m="mcc",
         mld0m="mld",
         prtp0m="prtp",
-        psct0m="psct",
+        #psct0m="psct",
         pscw0m="pscw",
-        pstb0m="pstb",
+        #pstb0m="pstb",
         # pstbc0m="pstbc",
-        swavr0m="swavr",
-        xhail0m="xhail",
+        #xhail0m="xhail",
         tcc0m="tcc",
         # sf0m="sf",
         vis0m="vis",
+        cb0m="cb",
+        ct0m="ct",
+    ),
+    single_levels_accum=dict(
+        lwavr0m="lwavr",
+        swavr0m="swavr",
         rain0m="rain",
         snow0m="snow",
         snsub0m="snsub",
@@ -359,13 +379,11 @@ VARIABLE_RENAMING = dict(
         grpl0m="grpl",
         dne0m="dne",
         grad0m="grad",
-        sshf0m="sshf",
         wevap0m="wevap",
         vflx0m="vflx",
         uflx0m="uflx",
         tp0m="tp",
-        cb0m="cb",
-        ct0m="ct",
     ),
 )
-VARIABLE_RENAMING["single_levels"]["2sh2m"] = "q2m"
+#VARIABLE_RENAMING["single_levels_inst"]["2sh2m"] = "q2m"
+VARIABLE_RENAMING["single_levels_accum"]["max_i10fg10m"] = "fg10m"

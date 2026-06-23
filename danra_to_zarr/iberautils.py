@@ -50,6 +50,13 @@ def ensure_standard_lons(ds: xr.Dataset, lon_coord: str = "lon"):
     return ds
 
 
+def remove_some_attrs(ds: xr.Dataset, attrs_rm=["cfName", "cfVarName", "dataType"]):
+    for var in ds.data_vars:
+        for attr in attrs_rm:
+            ds[var].attrs.pop(attr, None)
+    return ds
+
+
 def get_vars_from_steptype(ds: xr.Dataset, steptype: str | list):
     if isinstance(steptype, str):
         return [v for v in ds.data_vars if ds[v].attrs.get("stepType") == steptype]
@@ -160,7 +167,9 @@ def deaccumulate_in_time(ds: xr.Dataset, var_name: str, time_dim: str="time") ->
     Deaccumulated the values of one accum variable on time axis. Keep the same shape and replaces the variable in the original dataset
     """
     da = ds[var_name]
-    deacc = (da - da.shift({time_dim: 1})).fillna(da.isel({time_dim: 0}))
+    da_filled = da.fillna(0)
+    deacc = da - da_filled.shift({time_dim: 1})
+    deacc = deacc.clip(min=0, keep_attrs=True)
     ds[var_name] = deacc
     return ds
 
@@ -173,8 +182,17 @@ def ibera_load_cycle(
         # To avoid: KeyError: "no index found for coordinate 'level'"
         if isinstance(level, int):
             level = [level]
+        fp_in_ref = None
+    elif level_type == "nominalTop":
+        grib_ed = "grib2"
+        fp_in_ref = PATH_REFS_FORMAT.format(
+            grib_ed=grib_ed,
+            date_iso_str=_time_to_str_2(analysis_time.start),
+            level_type="heightAboveSea"
+        )
     else:
         grib_ed = "grib2"
+        fp_in_ref = None
     date_ini = analysis_time.start
     fp_in = PATH_REFS_FORMAT.format(
         grib_ed=grib_ed,
@@ -183,6 +201,18 @@ def ibera_load_cycle(
     )
     ds = xr.open_zarr(f"reference::{fp_in}")
     ds = ensure_standard_lons(ds)
+    ds = remove_some_attrs(ds)
+    # El grid reconstruido de nominalTop con gribscan se encuentra ligeramente
+    # desplazado del resto: -1604999.170079 vs -1605001.954151 en la coord x.
+    # Creo que ha sido por el cambio de las tablas de definición. Se implementa
+    # este hack para sustituir el grid por el de, por ejemplo, heightAboveSea.
+    # Si no, single_levels_inst.zarr no puede crearse (resultan chunks
+    # incompatibles)
+    if fp_in_ref:
+        ds_ref = xr.open_zarr(f"reference::{fp_in_ref}")
+        ds_ref = ensure_standard_lons(ds_ref)
+        ds_ref = remove_some_attrs(ds_ref)
+        ds = replace_all_coords(ds_ref, ds)
     # The nominalTop level type only contains variables with stepType='accum',
     # so they do not appear in the analyses. This causes the cycle
     # concatenation to fail. I fill the analysis timestep with NaN.
