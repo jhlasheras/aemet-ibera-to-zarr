@@ -8,7 +8,9 @@ from .timeutils import split_date_slice_3h
 
 PATH_REFS_ROOT = os.environ.get("TEMP") + "/nwp-forecast-zarr-creator/refs/"
 PATH_REFS_FORMAT = PATH_REFS_ROOT + "{grib_ed}/{date_iso_str}Z.jsons/{level_type}.json"
+PATH_REFS_FCH0_FORMAT = PATH_REFS_ROOT + "{grib_ed}/fcH00/{date_iso_str}Z.jsons/{level_type}.json"
 SOIL_LEVELS = [810, 811, 830, 831, 840, 841]
+FC_VARS = ['bt_ir_cl', 'bt_wv_cl', 'cape', 'cb', 'ct', 'prtp', 'pscw', 'rayd', 'td', 'vis']
 X_COORDINATE_START = -1605001.954151
 
 
@@ -32,6 +34,27 @@ def _looking_for_soil_gribs(level: int | list):
     else:
         raise TypeError(
             f"level must be int or list --> type(level): {type(level)}"
+        )
+    return bool_value
+
+
+def _looking_for_fc_vars(short_name: str | list):
+    """
+    Hay algunas variables que no estan contenidas en los analisis por lo que
+    hay que buscarlas en los forecast para poder rellenan los NaN resultantes
+    en los inicios de ciclo. Esta función devuelve True si alguna de las
+    variables a extraer esta contenida en la lista FC_VARS
+    """
+    if isinstance(short_name, str):
+        bool_value = short_name in FC_VARS
+    elif isinstance(short_name, list):
+        if any(var_name in FC_VARS for var_name in short_name):
+            bool_value = True
+        else:
+            bool_value = False
+    else:
+        raise TypeError(
+            f"short_name must be int or list --> type(short_name): {type(short_name)}"
         )
     return bool_value
 
@@ -221,6 +244,20 @@ def ibera_load_cycle(
         ds = ds.reindex(
             time=sorted(set(ds.time.values) | {date_start_as_dt64})
         )
+    # Optamos por reemplazar los NaNs de las variables que no estan en los
+    # analisis por los valores que tienen en los fc*H+000grib2
+    if _looking_for_fc_vars(short_name):
+        fp_in_fc = PATH_REFS_FCH0_FORMAT.format(
+            grib_ed=grib_ed,
+            date_iso_str=_time_to_str_2(date_ini),
+            level_type=level_type
+        )
+        ds_fc = xr.open_zarr(f"reference::{fp_in_fc}")
+        for var_name in FC_VARS:
+            try:
+                ds[var_name].loc[dict(time=date_ini)] = ds_fc[var_name].values
+            except KeyError:
+                continue
     if "level" in ds.dims:
         subset = ds.sel(
             time=analysis_time,
