@@ -206,7 +206,16 @@ def ibera_load_cycle(
         if isinstance(level, int):
             level = [level]
         fp_in_ref = None
-    elif level_type == "nominalTop":
+    elif (
+            level_type == "nominalTop" or 
+            (
+                level_type == "heightAboveGround" and 
+                (
+                    np.datetime64(analysis_time.start) >= np.datetime64("2017-07-14T00", "ns") and 
+                    np.datetime64(analysis_time.start) <= np.datetime64("2017-07-19T00", "ns")
+                )
+            )
+        ):
         grib_ed = "grib2"
         fp_in_ref = PATH_REFS_FORMAT.format(
             grib_ed=grib_ed,
