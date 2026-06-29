@@ -9,8 +9,7 @@
 
 set -euo pipefail
 
-SUBMIT_DIR="$SLURM_SUBMIT_DIR"
-mkdir -p ${SLURM_SUBMIT_DIR}/logs
+mkdir -p ../logs
 
 TEST_NAME="${1:?Uso: sbatch upload_zarr_s5cmd.sbatch TEST_NAME [LEVEL|all] [STREAM]}"
 LEVEL="${2:-all}"
