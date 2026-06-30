@@ -1,0 +1,27 @@
+[CIRRUSDESA-INFO -epilog]  ----------------------------------------------------------------------------------------------------
+[CIRRUSDESA-INFO -epilog]  This is the CIRRUSDESA job Epilogue
+[CIRRUSDESA-INFO -epilog]  +++ Please report issues using the AEGINA portal +++
+[CIRRUSDESA-INFO -epilog]  +++ https://aegina.aemet.es/glpi/front/central.php +++
+[CIRRUSDESA-INFO -epilog]  ----------------------------------------------------------------------------------------------------
+[CIRRUSDESA-INFO -epilog]  Run at 2026-06-29T16:44:03 on CIRRUSDESA
+[CIRRUSDESA-INFO -epilog]  Job Name                  : upload_zarr
+[CIRRUSDESA-INFO -epilog]  Job ID                    : 24672210
+[CIRRUSDESA-INFO -epilog]  Submitted                 : 2026-06-29T16:40:37
+[CIRRUSDESA-INFO -epilog]  Dispatched                : 2026-06-29T16:40:37
+[CIRRUSDESA-INFO -epilog]  Completed                 : 2026-06-29T16:44:03
+[CIRRUSDESA-INFO -epilog]  Queued Time               : 00:00:00
+[CIRRUSDESA-INFO -epilog]  Runtime                   : 206
+[CIRRUSDESA-INFO -epilog]  Exit Code                 : 0:0
+[CIRRUSDESA-INFO -epilog]  Derived Exit Code         : 0:0
+[CIRRUSDESA-INFO -epilog]  State                     : COMPLETED
+[CIRRUSDESA-INFO -epilog]  Account                   : desarrollo
+[CIRRUSDESA-INFO -epilog]  Queue                     : desa
+[CIRRUSDESA-INFO -epilog]  Owner                     : pno
+[CIRRUSDESA-INFO -epilog]  STDOUT                    : /pred/pno/python_tools/aemet-ibera-to-zarr/utils/../logs/upload_zarr_24672210.out
+[CIRRUSDESA-INFO -epilog]  STDERR                    : /pred/pno/python_tools/aemet-ibera-to-zarr/utils/../logs/upload_zarr_24672210.err
+[CIRRUSDESA-INFO -epilog]  Nodes                     : 1
+[CIRRUSDESA-INFO -epilog]  Logical CPUs              : 4
+[CIRRUSDESA-INFO -epilog]  Requested Memory          : 4.00 GB
+[CIRRUSDESA-INFO -epilog]  Memory Utilized           : 37.37 MB
+[CIRRUSDESA-INFO -epilog]  Memory Efficiency         : 0.91%
+[CIRRUSDESA-INFO -epilog]  ----------------------------------------------------------------------------------------------------
