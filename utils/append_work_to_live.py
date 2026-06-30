@@ -61,11 +61,20 @@ def append_block(level, stream, block, base, storage_options):
     print("live:", ds_live.time.values[0], "->", last_live, ds_live.sizes["time"])
     print("work:", first_work, "->", ds_work.time.values[-1], ds_work.sizes["time"])
 
-    if first_work <= last_live:
+    expected = (
+        pd.Timestamp(last_live) +
+        pd.Timedelta(hours=1)
+    ).to_datetime64()
+
+    if first_work != expected:
         raise ValueError(
-            f"Temporal overlap or wrong order: live ends at {last_live}, "
-            f"work starts at {first_work}"
+            f"Temporal discontinuity.\n"
+            f"Last live : {last_live}\n"
+            f"Expected  : {expected}\n"
+            f"Found     : {first_work}"
         )
+
+    print("Temporal continuity check passed.")
 
     non_time_vars = [
         name for name, var in ds_work.variables.items()
